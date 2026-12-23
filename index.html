@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>슈퍼소닉 봇 — 목소리로 조종하는 무한 러너 (Google AI Studio · Gemini)</title>
+<meta name="description" content="소리를 지를수록 로봇이 높이 나는 목소리 조종 무한 러너. 마이크가 없으면 스페이스바·터치로 플레이. Gemini가 테마별 스테이지와 로봇 무전, 주행 리포트를 만들어 줍니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="슈퍼소닉 봇, 목소리 게임, 음성 조종 게임, 무한 러너, 마이크 게임, 웹 게임, Google AI Studio, Gemini API, AI 게임, voice controlled game, endless runner">
+<link rel="canonical" href="https://djai32521.github.io/Supersonic_Bot/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="슈퍼소닉 봇 — 목소리로 조종하는 무한 러너">
+<meta property="og:description" content="크게 외칠수록 높이 난다! 마이크 또는 스페이스바로 로봇을 조종하고, Gemini가 만든 스테이지를 달리세요.">
+<meta property="og:url" content="https://djai32521.github.io/Supersonic_Bot/">
+<meta property="og:image" content="https://djai32521.github.io/Supersonic_Bot/og.png">
+<meta name="theme-color" content="#1a1038">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"슈퍼소닉 봇 (Supersonic Bot)","url":"https://djai32521.github.io/Supersonic_Bot/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Endless runner","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"마이크 음량으로 로봇의 추진력을 조절하는 무한 러너. 스페이스바·터치 대체 조작. Google AI Studio의 Gemini API가 스테이지 구성·로봇 무전·주행 리포트를 구조화 출력으로 생성합니다."}
+</script>
+</head>
+<body>
+<canvas id="cv" aria-label="game"></canvas>
+
+<header class="top">
+  <div class="brand"><span class="logo">🤖</span><div><b data-i18n="appName">슈퍼소닉 봇</b><small data-i18n="tagline">Google AI Studio · Gemini 목소리 조종 러너</small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<div id="hud" class="hud" hidden>
+  <div class="stats">
+    <div class="stat"><span data-i18n="dist">거리</span><b id="hDist">0m</b></div>
+    <div class="stat"><span data-i18n="bolts">볼트</span><b id="hBolts">0</b></div>
+    <div class="stat"><span data-i18n="best">최고</span><b id="hBest">0m</b></div>
+  </div>
+  <div class="meter" id="meter"><span id="meterLbl">⌨️</span><div class="bar"><i id="meterFill"></i><em id="meterTh"></em></div></div>
+  <div class="biome" id="biome"></div>
+  <div class="radio" id="radio" hidden><b>📻 BOT-7</b><span id="radioTxt"></span></div>
+  <div class="ctrlHint" id="ctrlHint"></div>
+</div>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick">AI STUDIO 게임 · 목소리 조종 무한 러너</div>
+    <h1 data-i18n="heroTitle">크게 외칠수록<br><em>높이 난다!</em></h1>
+    <p class="muted" data-i18n="heroSub">마이크에 "아아아—" 소리를 내면 로봇 BOT-7의 제트 엔진이 켜져요. 소리가 클수록 추진력이 세집니다. 마이크가 없으면 스페이스바나 화면을 누르고 있으면 돼요.</p>
+    <div class="modes">
+      <button id="voiceBtn" class="mode"><b>🎤</b><span data-i18n="modeVoice">목소리 모드</span><small data-i18n="modeVoiceSub">마이크 음량 = 추진력</small></button>
+      <button id="keysBtn" class="mode on"><b>⌨️</b><span data-i18n="modeKeys">버튼 모드</span><small data-i18n="modeKeysSub">스페이스 · 클릭 · 터치 누르기</small></button>
+    </div>
+    <div class="plan card">
+      <div class="head"><h3 data-i18n="planTitle">🗺️ 오늘의 코스</h3><span id="planTag" class="tag"></span></div>
+      <ol id="planList" class="planList"></ol>
+      <div class="gen"><input id="themeIn" data-i18n-ph="themePh" placeholder="코스 테마 (예: 해저 도시, 사탕 왕국)"><button id="genBtn" class="ghost" data-i18n="gen">✨ AI 코스 생성</button></div>
+    </div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">🚀 출발!</button></div>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel">
+    <div class="kick" id="crashWhy" data-i18n="crashed">쾅! 충돌</div>
+    <h1 id="endDist">0m</h1>
+    <div class="kpis" id="endKpis"></div>
+    <div class="card report">
+      <div class="head"><h3 data-i18n="reportTitle">🛰️ 관제탑 AI 주행 리포트</h3><button id="reportBtn" class="primary sm" data-i18n="genReport">리포트 받기</button></div>
+      <div id="report" class="muted" data-i18n="reportEmpty">버튼을 누르면 Gemini 관제탑이 이번 주행 기록(거리·충돌 원인·추진 패턴)을 분석해 다음 주행 팁을 줍니다.</div>
+    </div>
+    <div class="row"><button id="againBtn" class="primary big" data-i18n="again">🔁 다시 달리기</button><button id="menuBtn" class="ghost" data-i18n="menu">메뉴</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot">API 키는 이 브라우저(localStorage)에만 저장되며 Google Gemini API 외 어디에도 전송되지 않습니다. 마이크 소리는 음량만 측정하고 녹음·전송하지 않습니다.</span>
+  <a href="https://github.com/djai32521/Supersonic_Bot" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp">Google AI Studio(aistudio.google.com) → Get API key에서 무료로 발급받을 수 있습니다. 키가 없어도 기본 코스로 플레이할 수 있어요.</p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon" data-i18n="mNeon">gemini-4-neon (기본 · 빠름)</option>
+        <option value="gemini-4-carbon" data-i18n="mCarbon">gemini-4-carbon (최고 성능)</option>
+        <option value="gemini-helium" data-i18n="mHelium">gemini-helium (가벼움)</option>
+        <option value="custom" data-i18n="mCustom">직접 입력…</option>
+      </select>
+    </label>
+    <label id="customWrap" hidden><span data-i18n="modelName">모델 이름</span><input id="modelIn" placeholder="gemini-..." autocomplete="off"></label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
